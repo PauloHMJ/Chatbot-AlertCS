@@ -1,0 +1,77 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: alertcs-api
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://alertcs:alertcs123@postgres:5432/alertcs
+      REDIS_URL: redis://redis:6379
+      CORS_ORIGIN: '*'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - alertcs-network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: alertcs-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: alertcs
+      POSTGRES_PASSWORD: alertcs123
+      POSTGRES_DB: alertcs
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./src/core/database/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U alertcs -d alertcs']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - alertcs-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: alertcs-redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - alertcs-network
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  alertcs-network:
+    driver: bridge
