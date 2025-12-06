@@ -16,7 +16,11 @@
     "type-check": "tsc --noEmit",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
-    "docker:logs": "docker compose logs -f"
+    "docker:logs": "docker compose logs -f",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio"
   },
   "keywords": [
     "alertcs",
@@ -33,16 +37,21 @@
     "@fastify/rate-limit": "^10.3.0",
     "axios": "^1.13.2",
     "dotenv": "^17.2.3",
+    "drizzle-orm": "^0.45.0",
     "fastify": "^5.6.2",
     "grammy": "^1.38.4",
     "pino": "^10.1.0",
     "pino-pretty": "^13.1.2",
+    "postgres": "^3.4.7",
+    "uuidv7": "^1.1.0",
     "zod": "^4.1.13"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",
+    "@types/pg": "^8.15.6",
     "@typescript-eslint/eslint-plugin": "^8.48.0",
     "@typescript-eslint/parser": "^8.48.0",
+    "drizzle-kit": "^0.31.8",
     "eslint": "^9.39.1",
     "prettier": "^3.7.1",
     "tsx": "^4.20.6",

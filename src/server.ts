@@ -56,7 +56,7 @@ async function bootstrap() {
     const startCommand = new StartBot(bot);
     const telegramBot = new TelegramBot(bot, [startCommand]);
     await telegramBot.start();
-    messageHandlerRegistry.registerAll();
+    await messageHandlerRegistry.registerAll();
 
     app.log.info('Telegram bot started in polling mode');
 

@@ -10,12 +10,12 @@ export class MessageHandlerRegistry {
         this.handler = handler
     }
 
-    public registerAll() {
+    public async registerAll() {
         this.bot.on('message:text', (context) => {
             if (context.message.text.startsWith('/')) {
                 return;
             }
-
+            
             const handler = this.handler.find((hand) => hand.step === 1);
             handler?.execute(context);
         })

@@ -10,7 +10,8 @@ export class SkinNameHandler implements IMessage {
     }
 
     public async execute(context: Context): Promise<void> {
+        console.log('GetInfoUser:::::::>', context.from)
         const skinName = context.message?.text;
-        await context.reply(`A skin ${skinName} vai ser monitorada, assim que houver alguma atualização você será notificado!`);
+        await context.reply(`A skin ${skinName} vai ser monitorada, assim que houver alguma atualização você será notificado(a)!`);
     }
 }
