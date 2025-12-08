@@ -8,6 +8,7 @@ import { Bot } from 'grammy';
 import { TelegramBot } from './bot/TelegramBot';
 import { MessageHandlerRegistry } from './bot/registry/MessageHandlerRegistry';
 import { SkinNameHandler } from './bot/handlers/SkinNameHandler';
+import { UserRepository } from './bot/repository/UserRepository';
 
 config();
 
@@ -51,7 +52,9 @@ async function bootstrap() {
     app.log.info(`Server running at http://${HOST}:${PORT}`);
 
     // Inicia o bot em polling (para desenvolvimento local)
-    const skinNamehandler = new SkinNameHandler(1);
+    const userRepository = new UserRepository();
+
+    const skinNamehandler = new SkinNameHandler(1, userRepository);
     const messageHandlerRegistry = new MessageHandlerRegistry(bot, [skinNamehandler]);
     const startCommand = new StartBot(bot);
     const telegramBot = new TelegramBot(bot, [startCommand]);
