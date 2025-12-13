@@ -4,12 +4,9 @@ import { Command } from '../../interfaces';
 
 
 export class StartBot implements Command {
+    constructor(private readonly bot: Bot) { }
     public name = 'start';
-    private bot!: Bot;
 
-    constructor(bot: Bot) {
-        this.bot = bot;
-    }
 
     public async execute() {
         this.bot.command(this.name, async (context) => context.reply(

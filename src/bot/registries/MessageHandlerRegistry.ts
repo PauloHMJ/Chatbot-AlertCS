@@ -2,13 +2,7 @@ import { Bot } from "grammy";
 import { IMessage } from "../../interfaces";
 
 export class MessageHandlerRegistry {
-    private bot: Bot;
-    private handler: IMessage[];
-
-    constructor(bot: Bot, handler: IMessage[]) {
-        this.bot = bot;
-        this.handler = handler
-    }
+    constructor(private readonly bot: Bot, private readonly handler: IMessage[]) { }
 
     public async registerAll() {
         this.bot.on('message:text', (context) => {

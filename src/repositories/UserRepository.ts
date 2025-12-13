@@ -1,14 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { IUser, IUserRepository } from "../interfaces";
 import { ProviderError } from "../shared/errors/Error";
-import { Database, users } from "../infrastructure";
+import { IDatabase } from "../interfaces/Database";
+import { users } from "../infrastructure";
 
 export class UserRepository implements IUserRepository {
-    private database: Database;
-
-    constructor() {
-        this.database = Database.getInstance();
-    }
+    constructor(private readonly database: IDatabase) { }
 
     public async obtainUserInformation(idTelegram: string, skin: string): Promise<IUser[]> {
         try {

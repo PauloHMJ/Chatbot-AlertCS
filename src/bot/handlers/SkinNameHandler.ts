@@ -3,12 +3,10 @@ import { IMessage, IUserRepository } from "../../interfaces";
 import { ProviderError } from "../../shared/errors/Error";
 
 export class SkinNameHandler implements IMessage {
-    step: number;
-    private userRepository: IUserRepository;
+    public readonly step: number;
 
-    constructor(step: number, userRepository: IUserRepository) {
-        this.step = step;
-        this.userRepository = userRepository;
+    constructor(step: number, private readonly userRepository: IUserRepository) {
+        this.step = step
     }
 
     public async execute(context: Context): Promise<void> {
