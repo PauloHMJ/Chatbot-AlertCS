@@ -2,8 +2,9 @@ import { Bot } from 'grammy';
 
 import { env } from './config';
 import { Server } from './http';
-import { TelegramBot, StartBot, SkinNameHandler, MessageHandlerRegistry } from './bot';
+import { TelegramBot, StartBot, SkinNameHandler, MessageHandlerRegistry, HelpBot } from './bot';
 import { UserRepository } from './repositories';
+import { Database } from './infrastructure';
 
 export class Application {
   private server: Server;
@@ -15,13 +16,14 @@ export class Application {
   }
 
   private async startBot(): Promise<void> {
-    const userRepository = new UserRepository();
+    const userRepository = new UserRepository(Database.getInstance());
 
     const skinNameHandler = new SkinNameHandler(1, userRepository);
     const messageHandlerRegistry = new MessageHandlerRegistry(this.bot, [skinNameHandler]);
 
+    const helpCommand = new HelpBot(this.bot);
     const startCommand = new StartBot(this.bot);
-    const telegramBot = new TelegramBot(this.bot, [startCommand]);
+    const telegramBot = new TelegramBot(this.bot, [startCommand, helpCommand]);
 
     await telegramBot.start();
     await messageHandlerRegistry.registerAll();
