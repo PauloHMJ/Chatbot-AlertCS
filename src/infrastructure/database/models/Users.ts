@@ -10,7 +10,7 @@ export const users = pgTable('users', {
     idTelegram: varchar('id_telegram', { length: 255 }).notNull().unique(),
     skin: varchar('skin', { length: 255 }).notNull().default(''),
     createdAt: timestamp('created_at').notNull().defaultNow(),
-    updatedAt: timestamp('updated_at').notNull().defaultNow().$onUpdate(() => new Date()),  
+    updatedAt: timestamp('updated_at').notNull().defaultNow().$onUpdate(() => new Date()),
 })
 
 export type User = typeof users.$inferSelect;

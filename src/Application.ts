@@ -1,0 +1,41 @@
+import { Bot } from 'grammy';
+
+import { env } from './config';
+import { Server } from './http';
+import { TelegramBot, StartBot, SkinNameHandler, MessageHandlerRegistry } from './bot';
+import { UserRepository } from './repositories';
+
+export class Application {
+  private server: Server;
+  private bot: Bot;
+
+  constructor() {
+    this.server = new Server();
+    this.bot = new Bot(env.TOKEN_BOT);
+  }
+
+  private async startBot(): Promise<void> {
+    const userRepository = new UserRepository();
+
+    const skinNameHandler = new SkinNameHandler(1, userRepository);
+    const messageHandlerRegistry = new MessageHandlerRegistry(this.bot, [skinNameHandler]);
+
+    const startCommand = new StartBot(this.bot);
+    const telegramBot = new TelegramBot(this.bot, [startCommand]);
+
+    await telegramBot.start();
+    await messageHandlerRegistry.registerAll();
+
+    this.server.logger.info('Telegram bot started in polling mode');
+  }
+
+  public async start(): Promise<void> {
+    try {
+      await this.server.start();
+      await this.startBot();
+    } catch (err) {
+      console.error(err);
+      process.exit(1);
+    }
+  }
+}

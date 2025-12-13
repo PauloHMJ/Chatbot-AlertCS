@@ -1,4 +1,5 @@
-import axios from "axios"
+import axios, { AxiosError } from "axios"
+import { ProviderError } from "../shared/errors/Error";
 
 export class SteamCommunityProvider {
     public async fetchSteam(skinName: string, currencyValue: string) {
@@ -7,7 +8,15 @@ export class SteamCommunityProvider {
 
             return data;
         } catch (error) {
-            return { error }
+            const statusCode = error instanceof AxiosError ? error.response?.status ?? 503 : 500
+
+            throw new ProviderError(
+                statusCode,
+                'Steam',
+                'Fetch Price Error',
+                'Não conseguimos estabelecer uma conexão no momento, tente novamente mais tarde!'
+            )
+
         }
     }
 }

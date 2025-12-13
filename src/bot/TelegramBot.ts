@@ -1,5 +1,5 @@
 import { Bot } from "grammy";
-import { Command } from "./interfaces/Command";
+import { Command } from "../interfaces";
 
 export class TelegramBot {
     private bot: Bot;
@@ -19,10 +19,3 @@ export class TelegramBot {
         this.bot.start();
     }
 }
-
-
-
-
-
-
-

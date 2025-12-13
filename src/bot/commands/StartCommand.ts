@@ -1,6 +1,6 @@
 import { Bot } from 'grammy'
 import { startMessage } from "../../shared/constants/botMessages";
-import { Command } from '../interfaces/Command';
+import { Command } from '../../interfaces';
 
 
 export class StartBot implements Command {

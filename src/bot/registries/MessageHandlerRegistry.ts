@@ -1,5 +1,5 @@
 import { Bot } from "grammy";
-import { IMessage } from "../interfaces/Message";
+import { IMessage } from "../../interfaces";
 
 export class MessageHandlerRegistry {
     private bot: Bot;
@@ -15,7 +15,7 @@ export class MessageHandlerRegistry {
             if (context.message.text.startsWith('/')) {
                 return;
             }
-            
+
             const handler = this.handler.find((hand) => hand.step === 1);
             handler?.execute(context);
         })

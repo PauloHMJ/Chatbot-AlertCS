@@ -1,6 +1,6 @@
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres, { Sql } from 'postgres'
-import * as schema from '../../core/database/schema/Schema'
+import * as schema from './schema/Schema'
 
 export class Database {
   private static instance: Database
