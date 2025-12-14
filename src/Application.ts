@@ -5,6 +5,9 @@ import { Server } from './http';
 import { TelegramBot, StartBot, SkinNameHandler, MessageHandlerRegistry, HelpBot } from './bot';
 import { UserRepository } from './repositories';
 import { Database } from './infrastructure';
+import { CronjobSteam } from './infrastructure/jobs';
+import { PriceHistoryRepository } from './repositories/PriceHistoryRepository';
+import { SteamCommunityProvider } from './providers';
 
 export class Application {
   private server: Server;
@@ -27,6 +30,11 @@ export class Application {
 
     await telegramBot.start();
     await messageHandlerRegistry.registerAll();
+
+    const steamProvider = new SteamCommunityProvider();
+    const priceHistoryRepository = new PriceHistoryRepository(Database.getInstance());
+    const cronjob = new CronjobSteam(userRepository, steamProvider, priceHistoryRepository);
+    cronjob.start();
 
     this.server.logger.info('Telegram bot started in polling mode');
   }

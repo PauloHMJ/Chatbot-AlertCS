@@ -7,6 +7,7 @@ export interface IUser {
 }
 
 export interface IUserRepository {
+    getAllUsers(): Promise<{ skinName: string, idTelegram: string }[]>
     obtainUserInformation(idTelegram: string, skin: string): Promise<IUser[]>;
     createUser(user: IUser): Promise<IUser[]>;
 }

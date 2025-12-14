@@ -7,6 +7,16 @@ import { users } from "../infrastructure";
 export class UserRepository implements IUserRepository {
     constructor(private readonly database: IDatabase) { }
 
+    public async getAllUsers(): Promise<{ skinName: string, idTelegram: string }[]> {
+        try {
+            const getUsers = await this.database.db.select({ skinName: users.skin, idTelegram: users.idTelegram }).from(users)
+
+            return getUsers;
+        } catch (error) {
+            throw new ProviderError(500, 'Database', 'Database Error', 'Não foi possível buscar realizar a busca no banco!')
+        }
+    }
+
     public async obtainUserInformation(idTelegram: string, skin: string): Promise<IUser[]> {
         try {
             const user = await this.database.db.select().from(users).where(
