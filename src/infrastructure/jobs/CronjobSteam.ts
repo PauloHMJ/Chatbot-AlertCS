@@ -3,6 +3,7 @@ import { IUserRepository } from '../../interfaces';
 import { ISteamCommunity } from '../../interfaces/SteamCommunityProvider';
 import { IPriceHistoryRepository } from '../../interfaces/PriceHistory';
 import { SteamPriceResponse } from '../../shared/types/SteamPriceResponse';
+import { ProviderError } from '../../shared';
 
 export class CronjobSteam {
     private task: ScheduledTask | null = null;
@@ -70,23 +71,28 @@ export class CronjobSteam {
             const result = await this.steamCommunityProvider.fetchSteam(skin, '7');
             console.log(`[CronjobSteam] Preço obtido para: ${skin}`);
             return result.data;
-        } catch (error: any) {
-            const isRateLimited = error.statusCode === 429;
-            const canRetry = attempt < this.maxRetryAttempts;
+        } catch (error: unknown) {
+            if (error instanceof ProviderError) {
+                const isRateLimited = error.statusCode === 429;
+                const canRetry = attempt < this.maxRetryAttempts;
 
-            if (isRateLimited && canRetry) {
-                const waitTime = attempt * 10000;
-                await this.delay(waitTime);
-                return this.fetchWithRetry(skin, attempt + 1);
+                if (isRateLimited && canRetry) {
+                    const waitTime = attempt * 10000;
+                    await this.delay(waitTime);
+                    return this.fetchWithRetry(skin, attempt + 1);
+                }
+
+                console.error(`[CronjobSteam] Falha ao buscar ${skin}:`, error.message);
             }
 
-            console.error(`[CronjobSteam] Falha ao buscar ${skin}:`, error.message);
             return null;
         }
+
     }
 
     // TODO 5: Implementar parse do preço "R$ 253,71" -> 253.71
     private parsePrice(priceString: string): string {
+        console.log(priceString)
         return '0';
     }
     // TODO 6: Implementar cálculo de variação percentual

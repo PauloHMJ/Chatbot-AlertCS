@@ -12,7 +12,7 @@ export class UserRepository implements IUserRepository {
             const getUsers = await this.database.db.select({ skinName: users.skin, idTelegram: users.idTelegram }).from(users)
 
             return getUsers;
-        } catch (error) {
+        } catch {
             throw new ProviderError(500, 'Database', 'Database Error', 'Não foi possível buscar realizar a busca no banco!')
         }
     }
@@ -43,7 +43,7 @@ export class UserRepository implements IUserRepository {
             }).returning();
 
             return newUser;
-        } catch (error) {
+        } catch {
             throw new ProviderError(500, 'Database', 'Database Error', 'Não foi possível realizar a inserção do usuario no banco!')
         }
     }

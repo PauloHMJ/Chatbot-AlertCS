@@ -17,7 +17,7 @@ export class PriceHistoryRepository implements IPriceHistoryRepository {
             }).from(priceHistory)
 
             return getAllPriceHistory;
-        } catch (error) {
+        } catch {
             throw new ProviderError(500, 'Database', 'Database Error', 'Não foi possível realizar a busca!')
         }
     }
@@ -42,7 +42,7 @@ export class PriceHistoryRepository implements IPriceHistoryRepository {
             const createHistory = await this.database.db.insert(priceHistory).values(history).returning();
 
             return createHistory;
-        } catch (error) {
+        } catch {
             throw new ProviderError(500, 'Database', 'Database Error', 'Não foi possível realizar a inserção do usuario!')
         }
     }
