@@ -2,38 +2,52 @@ import { Bot } from 'grammy';
 
 import { env } from './config';
 import { Server } from './http';
-import { TelegramBot, StartBot, SkinNameHandler, MessageHandlerRegistry, HelpBot } from './bot';
-import { UserRepository } from './repositories';
-import { Database } from './infrastructure';
-import { CronjobSteam } from './infrastructure/jobs';
-import { PriceHistoryRepository } from './repositories/PriceHistoryRepository';
-import { SteamCommunityProvider } from './providers';
+import {
+  TelegramBot,
+  StartBot,
+  SkinNameHandler,
+  MessageHandlerRegistry,
+  HelpBot,
+  DecreaseThresholdHandler,
+  IncreaseThresholdHandler,
+  SkipCommand
+} from './bot';
+import { Container } from './container';
 
 export class Application {
   private server: Server;
   private bot: Bot;
+  private container: Container;
 
   constructor() {
     this.server = new Server();
     this.bot = new Bot(env.TOKEN_BOT);
+    this.container = new Container(this.bot);
   }
 
   private async startBot(): Promise<void> {
-    const userRepository = new UserRepository(Database.getInstance());
+    const userRepository = this.container.getUserRepository();
 
     const skinNameHandler = new SkinNameHandler(1, userRepository);
-    const messageHandlerRegistry = new MessageHandlerRegistry(this.bot, [skinNameHandler]);
+    const decreaseThresholdHandler = new DecreaseThresholdHandler(2, userRepository);
+    const increaseThresholdHandler = new IncreaseThresholdHandler(3, userRepository);
 
-    const helpCommand = new HelpBot(this.bot);
+    const messageHandlerRegistry = new MessageHandlerRegistry(
+      this.bot,
+      [skinNameHandler, decreaseThresholdHandler, increaseThresholdHandler],
+      userRepository
+    );
+
     const startCommand = new StartBot(this.bot);
-    const telegramBot = new TelegramBot(this.bot, [startCommand, helpCommand]);
+    const helpCommand = new HelpBot(this.bot);
+    const skipCommand = new SkipCommand(this.bot, userRepository);
+
+    const telegramBot = new TelegramBot(this.bot, [startCommand, helpCommand, skipCommand]);
 
     await telegramBot.start();
     await messageHandlerRegistry.registerAll();
 
-    const steamProvider = new SteamCommunityProvider();
-    const priceHistoryRepository = new PriceHistoryRepository(Database.getInstance());
-    const cronjob = new CronjobSteam(userRepository, steamProvider, priceHistoryRepository);
+    const cronjob = this.container.createCronjobSteam();
     cronjob.start();
 
     this.server.logger.info('Telegram bot started in polling mode');

@@ -9,6 +9,8 @@ export const users = pgTable('users', {
     step: varchar('step', { length: 255 }).notNull(),
     idTelegram: varchar('id_telegram', { length: 255 }).notNull().unique(),
     skin: varchar('skin', { length: 255 }).notNull().default(''),
+    decreaseThreshold: varchar('decrease_threshold', { length: 10 }).notNull().default(''),
+    increaseThreshold: varchar('increase_threshold', { length: 10 }).notNull().default(''),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow().$onUpdate(() => new Date()),
 })

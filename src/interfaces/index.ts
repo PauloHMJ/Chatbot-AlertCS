@@ -1,3 +1,3 @@
 export { Command } from './Command';
 export { IMessage } from './Message';
-export { IUser, IUserRepository } from './User';
+export { IUser, IUserRepository, IUserReader, IUserWriter, IUserWithThresholds } from './User';

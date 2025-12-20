@@ -1,6 +1,7 @@
 import { Context } from "grammy";
 import { IMessage, IUserRepository } from "../../interfaces";
 import { ProviderError } from "../../shared/errors/Error";
+import { UserStep, validateSkinName } from "../../shared";
 
 export class SkinNameHandler implements IMessage {
     public readonly step: number;
@@ -11,22 +12,33 @@ export class SkinNameHandler implements IMessage {
 
     public async execute(context: Context): Promise<void> {
         try {
+            const skinName = context.message?.text?.trim() || '';
+
+            const validation = validateSkinName(skinName);
+            if (!validation.isValid) {
+                await context.reply(validation.errorMessage!);
+                return;
+            }
+
             await this.userRepository.createUser({
                 first_name: context.from?.first_name || '',
                 username: context.from?.username || '',
-                step: this.step.toString(),
+                step: UserStep.DECREASE_THRESHOLD,
                 idTelegram: context.from?.id.toString() || '',
-                skin: context.message?.text || ''
-            })
+                skin: skinName
+            });
 
-            const skinName = context.message?.text;
-
-            await context.reply(`A skin ${skinName} vai ser monitorada, assim que houver alguma atualização você será notificado(a)!`);
+            await context.reply(
+                `Skin *${skinName}* registrada!\n\n` +
+                `Agora, envie a porcentagem de queda para alerta.\n` +
+                `Exemplo: envie 10 para ser alertado quando o preço cair -10%`,
+                { parse_mode: 'Markdown' }
+            );
         } catch (error) {
             if (error instanceof ProviderError) {
-                await context.reply(error.message)
+                await context.reply(error.message);
             } else {
-                await context.reply('Não está sendo possível prosseguir, aguarde alguns minutos e tente novamente!')
+                await context.reply('Não foi possível prosseguir. Aguarde alguns minutos e tente novamente!');
             }
         }
     }

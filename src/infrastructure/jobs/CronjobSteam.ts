@@ -1,104 +1,140 @@
 import cron, { ScheduledTask } from 'node-cron';
-import { IUserRepository } from '../../interfaces';
+import { IUserReader } from '../../interfaces';
 import { ISteamCommunity } from '../../interfaces/SteamCommunityProvider';
 import { IPriceHistoryRepository } from '../../interfaces/PriceHistory';
-import { SteamPriceResponse } from '../../shared/types/SteamPriceResponse';
-import { ProviderError } from '../../shared';
+import { IPriceService, INotificationService } from '../../services';
+import {
+  ProviderError,
+  CRON_SCHEDULE,
+  DELAY_BETWEEN_REQUESTS_MS,
+  MAX_RETRY_ATTEMPTS,
+  DEFAULT_DECREASE_THRESHOLD,
+  Currency
+} from '../../shared';
+
+const HTTP_TOO_MANY_REQUESTS = 429;
+const RETRY_DELAY_MULTIPLIER_MS = 10000;
 
 export class CronjobSteam {
-    private task: ScheduledTask | null = null;
-    private readonly schedule = '0 */2 * * *';
-    private readonly delayBetweenRequests = 3000;
-    private readonly maxRetryAttempts = 3;
+  private task: ScheduledTask | null = null;
 
-    constructor(
-        private readonly userRepository: IUserRepository,
-        private readonly steamCommunityProvider: ISteamCommunity,
-        private readonly priceHistoryRepository: IPriceHistoryRepository
-    ) { }
+  constructor(
+    private readonly userReader: IUserReader,
+    private readonly steamCommunityProvider: ISteamCommunity,
+    private readonly priceHistoryRepository: IPriceHistoryRepository,
+    private readonly priceService: IPriceService,
+    private readonly notificationService: INotificationService
+  ) {}
 
-    public start(): void {
-        this.task = cron.schedule(this.schedule, () => {
-            this.execute();
-        });
+  // CRON_SCHEDULE = '0 */2 * * *' -> executa a cada 2 horas (minuto 0)
+  public start(): void {
+    this.task = cron.schedule(CRON_SCHEDULE, () => {
+      this.execute();
+    });
 
-        console.log('[CronjobSteam] Iniciado - executando a cada 2 horas');
+    console.log('[CronjobSteam] Iniciado - executando a cada 2 horas');
+  }
+
+  public stop(): void {
+    if (this.task) {
+      this.task.stop();
+      console.log('[CronjobSteam] Parado');
+    }
+  }
+
+  private async execute(): Promise<void> {
+    console.log(`[CronjobSteam] ${new Date().toISOString()} - Iniciando verificação de preços...`);
+
+    const users = await this.userReader.getAllUsers();
+
+    for (const user of users) {
+      await this.processUserSkin(user);
+      await this.delay(DELAY_BETWEEN_REQUESTS_MS);
     }
 
-    public stop(): void {
-        if (this.task) {
-            this.task.stop();
-            console.log('[CronjobSteam] Parado');
+    console.log(`[CronjobSteam] ${new Date().toISOString()} - Verificação finalizada`);
+  }
+
+  private async processUserSkin(user: {
+    skinName: string;
+    idTelegram: string;
+    decreaseThreshold: string;
+    increaseThreshold: string;
+  }): Promise<void> {
+    const priceData = await this.fetchWithRetry(user.skinName);
+    if (!priceData) return;
+
+    const currentPrice = this.priceService.parsePrice(priceData.lowest_price);
+
+    const priceHistory = await this.priceHistoryRepository.getPriceHistory(
+      user.idTelegram,
+      user.skinName
+    );
+    const lastPriceString = priceHistory[0]?.price;
+
+    await this.priceHistoryRepository.createPriceHistory({
+      skinName: user.skinName,
+      price: currentPrice.toString(),
+      priceFormatted: priceData.lowest_price,
+      idTelegram: user.idTelegram,
+    });
+
+    if (!lastPriceString) return;
+
+    const lastPrice = parseFloat(lastPriceString);
+
+    const variation = this.priceService.calculateVariation(currentPrice, lastPrice);
+
+    console.log(`[CronjobSteam] ${user.skinName}: ${lastPrice} -> ${currentPrice} (${variation.toFixed(2)}%)`);
+
+    const decreaseThreshold = user.decreaseThreshold
+      ? parseFloat(user.decreaseThreshold)
+      : DEFAULT_DECREASE_THRESHOLD;
+    const increaseThreshold = user.increaseThreshold
+      ? parseFloat(user.increaseThreshold)
+      : 0;
+
+    const shouldNotify = this.priceService.shouldNotify(
+      variation,
+      decreaseThreshold,
+      increaseThreshold
+    );
+
+    if (shouldNotify) {
+      await this.notificationService.sendPriceAlert({
+        idTelegram: user.idTelegram,
+        skinName: user.skinName,
+        lastPrice,
+        currentPrice,
+        variation,
+      });
+    }
+  }
+
+  private async fetchWithRetry(skin: string, attempt = 1): Promise<{ lowest_price: string } | null> {
+    try {
+      const result = await this.steamCommunityProvider.fetchSteam(skin, Currency.BRL);
+      console.log(`[CronjobSteam] Preço obtido para: ${skin}`);
+      return result.data;
+    } catch (error: unknown) {
+      if (error instanceof ProviderError) {
+        const isRateLimited = error.statusCode === HTTP_TOO_MANY_REQUESTS;
+        const canRetry = attempt < MAX_RETRY_ATTEMPTS;
+
+        if (isRateLimited && canRetry) {
+          const waitTime = attempt * RETRY_DELAY_MULTIPLIER_MS;
+          await this.delay(waitTime);
+          return this.fetchWithRetry(skin, attempt + 1);
         }
+
+        console.error(`[CronjobSteam] Falha ao buscar ${skin}:`, error.message);
+      }
+
+      return null;
     }
+  }
 
-    private async execute(): Promise<void> {
-        console.log(`[CronjobSteam] ${new Date().toISOString()} - Iniciando verificação de preços...`);
-
-        const users = await this.userRepository.getAllUsers();
-        const uniqueSkins = [...new Set(users.map((user) => (
-            {
-                skin: user.skinName, idTelegram: user.idTelegram
-            }
-        )
-        )
-        )];
-
-        for (const user of uniqueSkins) {
-            const priceData = await this.fetchWithRetry(user.skin);
-
-            if (priceData) {
-                await this.priceHistoryRepository.createPriceHistory({
-                    skinName: user.skin,
-                    price: this.parsePrice(priceData.lowest_price),
-                    priceFormatted: priceData.lowest_price,
-                    idTelegram: user.idTelegram
-                });
-
-                // TODO 2: Buscar último preço salvo para comparar
-                // TODO 3: Comparar preços e verificar variação
-                // TODO 4: Se houver variação significativa, notificar usuários
-            }
-
-            await this.delay(this.delayBetweenRequests);
-        }
-
-        console.log(`[CronjobSteam] ${new Date().toISOString()} - Verificação finalizada`);
-    }
-
-    private async fetchWithRetry(skin: string, attempt = 1): Promise<SteamPriceResponse | null> {
-        try {
-            const result = await this.steamCommunityProvider.fetchSteam(skin, '7');
-            console.log(`[CronjobSteam] Preço obtido para: ${skin}`);
-            return result.data;
-        } catch (error: unknown) {
-            if (error instanceof ProviderError) {
-                const isRateLimited = error.statusCode === 429;
-                const canRetry = attempt < this.maxRetryAttempts;
-
-                if (isRateLimited && canRetry) {
-                    const waitTime = attempt * 10000;
-                    await this.delay(waitTime);
-                    return this.fetchWithRetry(skin, attempt + 1);
-                }
-
-                console.error(`[CronjobSteam] Falha ao buscar ${skin}:`, error.message);
-            }
-
-            return null;
-        }
-
-    }
-
-    // TODO 5: Implementar parse do preço "R$ 253,71" -> 253.71
-    private parsePrice(priceString: string): string {
-        console.log(priceString)
-        return '0';
-    }
-    // TODO 6: Implementar cálculo de variação percentual
-
-    private delay(ms: number): Promise<void> {
-        return new Promise(resolve => setTimeout(resolve, ms));
-    }
+  private delay(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
 }
-
