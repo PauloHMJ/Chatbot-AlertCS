@@ -13,6 +13,7 @@ export class SkinNameHandler implements IMessage {
     public async execute(context: Context): Promise<void> {
         try {
             const skinName = context.message?.text?.trim() || '';
+            const idTelegram = context.from?.id.toString() || '';
 
             const validation = validateSkinName(skinName);
             if (!validation.isValid) {
@@ -20,11 +21,21 @@ export class SkinNameHandler implements IMessage {
                 return;
             }
 
+            const existingAlert = await this.userRepository.obtainUserInformation(idTelegram, skinName);
+            if (existingAlert.length > 0) {
+                await context.reply(
+                    `Você já está monitorando a skin *${skinName}*.\n\n` +
+                    `Escolha outra skin para monitorar.`,
+                    { parse_mode: 'Markdown' }
+                );
+                return;
+            }
+
             await this.userRepository.createUser({
                 first_name: context.from?.first_name || '',
                 username: context.from?.username || '',
                 step: UserStep.DECREASE_THRESHOLD,
-                idTelegram: context.from?.id.toString() || '',
+                idTelegram,
                 skin: skinName
             });
 

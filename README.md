@@ -1,272 +1,187 @@
 # AlertCS Backend
 
-Sistema de alertas de preços de skins CS2 com integração com o Telegram.
+Já perdeu uma promoção daquela skin que você tanto queria? O AlertCS resolve isso. Ele monitora os preços das skins de CS2 na Steam e te avisa no Telegram quando o preço cair (ou subir) de acordo com o que você configurar.
 
-## Sumário
+## O que esse projeto faz?
 
-- [Sobre](#sobre)
-- [Tecnologias](#tecnologias)
-- [Pré-requisitos](#pré-requisitos)
-- [Instalação](#instalação)
-- [Configuração](#configuração)
-- [Executando com Docker](#executando-com-docker)
-- [Executando sem Docker](#executando-sem-docker)
-- [Scripts Disponíveis](#scripts-disponíveis)
-- [Estrutura do Projeto](#estrutura-do-projeto)
-- [API](#api)
-- [Licença](#licença)
+Basicamente, você configura um alerta pelo Telegram informando:
+1. Qual skin quer monitorar
+2. Qual a porcentagem de queda que te interessa
+3. Qual a porcentagem de aumento (opcional)
 
-## Sobre
-
-AlertCS é um backend para monitoramento de preços de skins de CS2 em diferentes marketplaces, com notificações via bot do Telegram.
-
-### Funcionalidades
-
-- Bot Telegram para consulta de preços de skins
-- Monitoramento de preços em múltiplos marketplaces
-- Sistema de alertas personalizados
+A cada 2 horas, o sistema verifica o preço na Steam e, se houver variação significativa, você recebe uma notificação.
 
 ## Tecnologias
 
-- **Runtime:** Node.js
-- **Linguagem:** TypeScript
-- **Framework:** Fastify
-- **Bot:** Grammy (Telegram)
-- **Banco de Dados:** PostgreSQL
-- **Cache:** Redis
-- **Validação:** Zod
-- **Testes:** Vitest
+| O quê | Por quê |
+|-------|---------|
+| **Node.js + TypeScript** | Tipagem forte evita muitos bugs |
+| **Fastify** | Servidor HTTP rápido e leve |
+| **Grammy** | Lib para bots do Telegram |
+| **PostgreSQL + Drizzle** | Banco relacional com ORM moderno |
+| **Vitest** | Testes rápidos com ótima DX |
 
-## Pré-requisitos
+## Começando
 
-### Para todos os métodos
+### Pré-requisitos
 
-- [Node.js](https://nodejs.org/) 22 ou superior
-- [Yarn](https://yarnpkg.com/) 1.22+
-- Token de bot do Telegram (obter via [@BotFather](https://t.me/BotFather))
+- Node.js 22+
+- Yarn
+- PostgreSQL 16+
+- Docker (opcional, mas recomendado)
+- Token do bot do Telegram (pega no [@BotFather](https://t.me/BotFather))
 
-### Para execução com Docker
-
-- [Docker](https://www.docker.com/) 20.10+
-- [Docker Compose](https://docs.docker.com/compose/) 2.0+
-
-### Para execução sem Docker
-
-- [PostgreSQL](https://www.postgresql.org/) 16+
-- [Redis](https://redis.io/) 7+
-
-## Instalação
-
-1. Clone o repositório:
+### Instalação
 
 ```bash
-git clone https://github.com/seu-usuario/alertcs.git
-cd alertcs/backend
-```
+# Clone o repo
+git clone https://github.com/RafaelMeir4/Backend-Chatbot-CSALERT.git
+cd Backend-Chatbot-CSALERT
 
-2. Instale as dependências:
-
-```bash
+# Instale as dependências
 yarn install
-```
 
-3. Configure as variáveis de ambiente:
-
-```bash
+# Configure o ambiente
 cp .env.example .env
 ```
 
-4. Edite o arquivo `.env` com suas configurações (veja a seção [Configuração](#configuração)).
-
-## Configuração
-
-Edite o arquivo `.env` com as seguintes variáveis:
-
-### Aplicação
-
-| Variável   | Descrição            | Exemplo                       |
-| ---------- | -------------------- | ----------------------------- |
-| `NODE_ENV` | Ambiente de execução | `development` ou `production` |
-| `PORT`     | Porta do servidor    | `3000`                        |
-| `          |
-
-### Banco de Dados (PostgreSQL)
-
-| Variável      | Descrição              | Exemplo                            |
-| ------------- | ---------------------- | ---------------------------------- |
-| `DB_HOST`     | Host do PostgreSQL     | `localhost` ou `postgres` (Docker) |
-| `DB_PORT`     | Porta do PostgreSQL    | `5432`                             |
-| `DB_NAME`     | Nome do banco de dados | `alertcs`                          |
-| `DB_USER`     | Usuário do banco       | `alertcs`                          |
-| `DB_PASSWORD` | Senha do banco         | `alertcs123`                       |
-
-### Cache (Redis)
-
-| Variável         | Descrição                 | Exemplo                         |
-| ---------------- | ------------------------- | ------------------------------- |
-| `REDIS_HOST`     | Host do Redis             | `localhost` ou `redis` (Docker) |
-| `REDIS_PORT`     | Porta do Redis            | `6379`                          |
-| `REDIS_PASSWORD` | Senha do Redis (opcional) | -                               |
-
-### Telegram
-
-| Variável    | Descrição                | Exemplo             |
-| ----------- | ------------------------ | ------------------- |
-| `TOKEN_BOT` | Token do bot do Telegram | `123456:ABC-DEF...` |
-
-## Executando com Docker
-
-A maneira mais simples de executar o projeto é usando Docker Compose, que configura automaticamente o PostgreSQL, Redis e a aplicação.
-
-### Iniciar todos os serviços
-
-```bash
-yarn docker:up
-```
-
-Ou diretamente:
-
-```bash
-docker-compose up -d
-```
-
-### Verificar logs
-
-```bash
-yarn docker:logs
-```
-
-### Parar os serviços
-
-```bash
-yarn docker:down
-```
-
-### Serviços disponíveis
-
-| Serviço    | Porta  | Descrição       |
-| ---------- | ------ | --------------- |
-| API        | `3000` | Backend Fastify |
-| PostgreSQL | `5432` | Banco de dados  |
-| Redis      | `6379` | Cache           |
-
-## Executando sem Docker
-
-### 1. Configurar PostgreSQL
-
-Instale e inicie o PostgreSQL, depois crie o banco de dados:
-
-```bash
-# Conectar ao PostgreSQL
-psql -U postgres
-
-# Criar usuário e banco
-CREATE USER alertcs WITH PASSWORD 'alertcs123';
-CREATE DATABASE alertcs OWNER alertcs;
-GRANT ALL PRIVILEGES ON DATABASE alertcs TO alertcs;
-\q
-```
-
-### 2. Configurar Redis
-
-Instale e inicie o Redis:
-
-```bash
-# Ubuntu/Debian
-sudo apt install redis-server
-sudo systemctl start redis
-
-# macOS (Homebrew)
-brew install redis
-brew services start redis
-
-# Verificar se está rodando
-redis-cli ping
-# Deve retornar: PONG
-```
-
-### 3. Configurar variáveis de ambiente
-
-Edite o `.env` com os hosts locais:
+### Configuração do .env
 
 ```env
+# Telegram
+TOKEN_BOT=seu_token_aqui
+
+# Banco de dados
 DB_HOST=localhost
-REDIS_HOST=localhost
+DB_PORT=5432
+DB_NAME=alertcs
+DB_USER=alertcs
+DB_PASSWORD=alertcs123
+
+# Servidor
+PORT=3000
+NODE_ENV=development
 ```
 
-### 4. Executar em desenvolvimento
+## Rodando o projeto
+
+### Com Docker (recomendado)
+
+O jeito mais fácil. Sobe tudo de uma vez: banco, servidor, tudo.
 
 ```bash
+yarn docker:up      # Sobe os containers
+yarn docker:logs    # Acompanha os logs
+yarn docker:down    # Para tudo
+```
+
+### Sem Docker
+
+Se preferir rodar localmente:
+
+```bash
+# 1. Crie o banco no PostgreSQL
+psql -U postgres -c "CREATE DATABASE alertcs;"
+
+# 2. Rode as migrations
+yarn db:push
+
+# 3. Inicie em desenvolvimento
 yarn dev
 ```
 
-### 5. Executar em produção
+## Usando o Bot
+
+Depois que o servidor estiver rodando, é só conversar com o bot no Telegram:
+
+1. `/start` - Inicia o cadastro de um novo alerta
+2. Informe o nome da skin (ex: `AK-47 | Redline (Field-Tested)`)
+3. Informe a porcentagem de queda para notificar (ex: `10`)
+4. Informe a porcentagem de aumento ou `/skip` para ignorar
+
+Pronto! O bot vai te avisar quando houver variação.
+
+### Outros comandos
+
+- `/help` - Mostra os comandos disponíveis
+
+## Testes
+
+O projeto tem cobertura de testes bem completa:
 
 ```bash
-# Compilar TypeScript
-yarn build
-
-# Iniciar servidor
-yarn start
+yarn test:unit        # 141 testes unitários (100% coverage)
+yarn test:integration # 93 testes de integração
+yarn test:coverage    # Relatório completo de cobertura
 ```
 
-## Scripts Disponíveis
+## Scripts disponíveis
 
-| Script               | Descrição                                     |
-| -------------------- | --------------------------------------------- |
-| `yarn dev`           | Inicia em modo desenvolvimento com hot-reload |
-| `yarn build`         | Compila TypeScript para JavaScript            |
-| `yarn start`         | Inicia o servidor compilado (produção)        |
-| `yarn test`          | Executa os testes                             |
-| `yarn test:ui`       | Executa testes com interface visual           |
-| `yarn test:coverage` | Gera relatório de cobertura de testes         |
-| `yarn lint`          | Verifica código com ESLint                    |
-| `yarn lint:fix`      | Corrige problemas do ESLint automaticamente   |
-| `yarn format`        | Formata código com Prettier                   |
-| `yarn type-check`    | Verifica tipos TypeScript                     |
-| `yarn docker:up`     | Inicia containers Docker                      |
-| `yarn docker:down`   | Para containers Docker                        |
-| `yarn docker:logs`   | Exibe logs dos containers                     |
+| Comando | O que faz |
+|---------|-----------|
+| `yarn dev` | Roda em desenvolvimento com hot-reload |
+| `yarn build` | Compila pra produção |
+| `yarn start` | Roda a versão compilada |
+| `yarn test:unit` | Testes unitários |
+| `yarn test:integration` | Testes de integração |
+| `yarn lint` | Verifica o código |
+| `yarn lint:fix` | Corrige problemas automaticamente |
+| `yarn db:push` | Aplica o schema no banco |
+| `yarn db:studio` | Abre interface visual do banco |
 
-## Estrutura do Projeto
+## Estrutura do projeto
 
 ```
-backend/
-├── src/
-│   ├── server.ts              # Ponto de entrada
-│   ├── bot/                   # Bot Telegram
-│   │   ├── TelegramBot.ts     # Gerenciador do bot
-│   │   ├── commands/          # Comandos (/start, /help, /price)
-│   │   └── handlers/          # Handlers de mensagens
-│   ├── core/
-│   │   └── database/
-│   │       └── migrations/    # Migrações SQL
-│   └── shared/
-│       ├── constants/         # Constantes e mensagens
-│       ├── types/             # Tipos TypeScript
-│       ├── errors/            # Definições de erros
-│       └── utils/             # Utilitários
-├── tests/                     # Testes
-│   ├── unit/
-│   ├── integration/
-│   └── e2e/
-├── docs/                      # Documentação
-├── Dockerfile                 # Build Docker
-├── docker-compose.yml         # Orquestração de serviços
-├── package.json
-├── tsconfig.json
-└── .env.example
+src/
+├── app.ts                    # Ponto de entrada
+├── Application.ts            # Composição da aplicação
+├── container/                # Injeção de dependências
+│
+├── bot/                      # Tudo relacionado ao Telegram
+│   ├── TelegramBot.ts
+│   ├── commands/             # /start, /help, /skip
+│   ├── handlers/             # Processa as mensagens
+│   └── registries/           # Registra os handlers
+│
+├── services/                 # Regras de negócio
+│   ├── UserService.ts
+│   ├── PriceService.ts
+│   └── NotificationService.ts
+│
+├── repositories/             # Acesso ao banco
+│   ├── UserRepository.ts
+│   └── PriceHistoryRepository.ts
+│
+├── providers/                # Integrações externas
+│   └── SteamCommunityProvider.ts
+│
+├── infrastructure/           # Banco e jobs
+│   ├── database/
+│   │   ├── models/           # Schema do banco
+│   │   └── Database.ts
+│   └── jobs/
+│       └── CronjobSteam.ts   # Verifica preços a cada 2h
+│
+├── http/                     # Servidor HTTP
+│   └── Server.ts
+│
+├── shared/                   # Código compartilhado
+│   ├── constants/
+│   ├── errors/
+│   └── validators/
+│
+└── tests/                    # Testes
+    ├── unit/
+    └── integration/
 ```
 
 ## API
 
-### Health Check
+O servidor expõe apenas um endpoint de health check:
 
 ```
 GET /health
 ```
-
-Resposta:
 
 ```json
 {
@@ -275,6 +190,24 @@ Resposta:
 }
 ```
 
+## Arquitetura
+
+O projeto segue alguns princípios que facilitam a manutenção:
+
+- **Injeção de dependência**: Facilita testes e troca de implementações
+- **Repository pattern**: Isola o acesso ao banco
+- **Service layer**: Centraliza regras de negócio
+- **Handlers separados**: Cada etapa do fluxo tem seu handler
+
+## Roadmap
+
+- [ ] Plano gratuito: até 5 skins
+- [ ] Plano premium (R$5-10/mês): skins ilimitadas
+
+## Autor
+
+Desenvolvido por **Meira Dev**
+
 ## Licença
 
-Este projeto está sob a licença MIT.
+Todos os direitos reservados.

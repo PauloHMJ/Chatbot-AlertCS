@@ -34,6 +34,7 @@ describe('SkinNameHandler', () => {
   describe('execute', () => {
     it('deve criar usuário com sucesso quando skin é válida', async () => {
       mockContext.message.text = 'AK-47 | Redline (Field-Tested)';
+      vi.mocked(mockUserRepository.obtainUserInformation).mockResolvedValue([]);
       vi.mocked(mockUserRepository.createUser).mockResolvedValue([]);
 
       await handler.execute(mockContext);
@@ -47,6 +48,30 @@ describe('SkinNameHandler', () => {
       });
       expect(mockContext.reply).toHaveBeenCalledWith(
         expect.stringContaining('Skin *AK-47 | Redline (Field-Tested)* registrada!'),
+        { parse_mode: 'Markdown' }
+      );
+    });
+
+    it('deve rejeitar skin já monitorada pelo usuário', async () => {
+      mockContext.message.text = 'AK-47 | Redline (Field-Tested)';
+      vi.mocked(mockUserRepository.obtainUserInformation).mockResolvedValue([{
+        id: '1',
+        first_name: 'John',
+        username: 'john_doe',
+        step: 'done',
+        idTelegram: '123',
+        skin: 'AK-47 | Redline (Field-Tested)',
+        decreaseThreshold: '10',
+        increaseThreshold: '0',
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }]);
+
+      await handler.execute(mockContext);
+
+      expect(mockUserRepository.createUser).not.toHaveBeenCalled();
+      expect(mockContext.reply).toHaveBeenCalledWith(
+        expect.stringContaining('Você já está monitorando a skin'),
         { parse_mode: 'Markdown' }
       );
     });
@@ -80,6 +105,7 @@ describe('SkinNameHandler', () => {
 
     it('deve tratar ProviderError corretamente', async () => {
       mockContext.message.text = 'AK-47 | Redline (Field-Tested)';
+      vi.mocked(mockUserRepository.obtainUserInformation).mockResolvedValue([]);
       const error = new ProviderError(500, 'Database', 'Error', 'Erro no banco');
       vi.mocked(mockUserRepository.createUser).mockRejectedValue(error);
 
@@ -90,6 +116,7 @@ describe('SkinNameHandler', () => {
 
     it('deve tratar erro genérico corretamente', async () => {
       mockContext.message.text = 'AK-47 | Redline (Field-Tested)';
+      vi.mocked(mockUserRepository.obtainUserInformation).mockResolvedValue([]);
       vi.mocked(mockUserRepository.createUser).mockRejectedValue(new Error('Unexpected'));
 
       await handler.execute(mockContext);
@@ -99,6 +126,7 @@ describe('SkinNameHandler', () => {
 
     it('deve fazer trim do nome da skin', async () => {
       mockContext.message.text = '  AK-47 | Redline (Field-Tested)  ';
+      vi.mocked(mockUserRepository.obtainUserInformation).mockResolvedValue([]);
       vi.mocked(mockUserRepository.createUser).mockResolvedValue([]);
 
       await handler.execute(mockContext);
@@ -111,6 +139,7 @@ describe('SkinNameHandler', () => {
     it('deve tratar context.from undefined', async () => {
       mockContext.message.text = 'AK-47 | Redline (Field-Tested)';
       mockContext.from = undefined;
+      vi.mocked(mockUserRepository.obtainUserInformation).mockResolvedValue([]);
       vi.mocked(mockUserRepository.createUser).mockResolvedValue([]);
 
       await handler.execute(mockContext);
