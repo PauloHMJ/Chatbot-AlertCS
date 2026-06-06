@@ -16,37 +16,24 @@ export interface IPriceService {
 }
 
 export class PriceService implements IPriceService {
-  /**
-   * Converte string de preço brasileiro para número
-   * Exemplo: "R$ 1.253,71" → 1253.71
-   */
+
   public parsePrice(priceString: string): number {
     const cleaned = priceString
-      .replace(/[R$\s]/g, '')  // Remove "R$" e espaços
-      .replace('.', '')         // Remove ponto de milhar
-      .replace(',', '.');       // Troca vírgula decimal por ponto
+      .replace(/[R$\s]/g, '')
+      .replace('.', '')
+      .replace(',', '.');
 
     return parseFloat(cleaned);
   }
 
-  /**
-   * Calcula a variação percentual entre dois preços
-   * Exemplo: 100 → 110 = +10%
-   * Exemplo: 100 → 90 = -10%
-   */
+
   public calculateVariation(currentPrice: number, previousPrice: number): number {
     if (previousPrice === 0) return 0;
 
     return ((currentPrice - previousPrice) / previousPrice) * 100;
   }
 
-  /**
-   * Decide se deve notificar o usuário baseado nos thresholds
-   *
-   * Regras:
-   * - Se preço CAIU e variação >= decreaseThreshold → notifica
-   * - Se preço SUBIU e increaseThreshold > 0 e variação >= increaseThreshold → notifica
-   */
+  
   public shouldNotify(
     variation: number,
     decreaseThreshold: number,

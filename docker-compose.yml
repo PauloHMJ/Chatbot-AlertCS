@@ -11,7 +11,15 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOST: 0.0.0.0
-      DATABASE_URL: postgresql://alertcs:alertcs123@postgres:5432/alertcs
+
+      TOKEN_BOT: 8962314480:AAFiJjfDSKjtzo-CUZ-62wxS-N8Xyj7Ujjo
+
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: alertcs
+      DB_USER: alertcs
+      DB_PASSWORD: alertcs123
+
       REDIS_URL: redis://redis:6379
       CORS_ORIGIN: '*'
     depends_on:

@@ -1,140 +1,283 @@
-import cron, { ScheduledTask } from 'node-cron';
-import { IUserReader } from '../../interfaces';
-import { ISteamCommunity } from '../../interfaces/SteamCommunityProvider';
-import { IPriceHistoryRepository } from '../../interfaces/PriceHistory';
-import { IPriceService, INotificationService } from '../../services';
+import cron, { ScheduledTask } from "node-cron";
+
+import { AlertRepository } from "../../repositories/AlertRepository";
+
+import { ISteamCommunity } from "../../interfaces/SteamCommunityProvider";
+
+import { IPriceHistoryRepository } from "../../interfaces/PriceHistory";
+
 import {
-  ProviderError,
-  CRON_SCHEDULE,
-  DELAY_BETWEEN_REQUESTS_MS,
-  MAX_RETRY_ATTEMPTS,
-  DEFAULT_DECREASE_THRESHOLD,
-  Currency
-} from '../../shared';
+    IPriceService,
+    INotificationService
+} from "../../services";
+
+import {
+    ProviderError,
+    CRON_SCHEDULE,
+    DELAY_BETWEEN_REQUESTS_MS,
+    MAX_RETRY_ATTEMPTS,
+    DEFAULT_DECREASE_THRESHOLD,
+    Currency
+} from "../../shared";
 
 const HTTP_TOO_MANY_REQUESTS = 429;
+
 const RETRY_DELAY_MULTIPLIER_MS = 10000;
 
 export class CronjobSteam {
-  private task: ScheduledTask | null = null;
 
-  constructor(
-    private readonly userReader: IUserReader,
-    private readonly steamCommunityProvider: ISteamCommunity,
-    private readonly priceHistoryRepository: IPriceHistoryRepository,
-    private readonly priceService: IPriceService,
-    private readonly notificationService: INotificationService
-  ) {}
+    private task: ScheduledTask | null = null;
 
-  // CRON_SCHEDULE = '0 */2 * * *' -> executa a cada 2 horas (minuto 0)
-  public start(): void {
-    this.task = cron.schedule(CRON_SCHEDULE, () => {
-      this.execute();
-    });
+    constructor(
 
-    console.log('[CronjobSteam] Iniciado - executando a cada 2 horas');
-  }
+        private readonly alertRepository: AlertRepository,
 
-  public stop(): void {
-    if (this.task) {
-      this.task.stop();
-      console.log('[CronjobSteam] Parado');
-    }
-  }
+        private readonly steamCommunityProvider: ISteamCommunity,
 
-  private async execute(): Promise<void> {
-    console.log(`[CronjobSteam] ${new Date().toISOString()} - Iniciando verificação de preços...`);
+        private readonly priceHistoryRepository: IPriceHistoryRepository,
 
-    const users = await this.userReader.getAllUsers();
+        private readonly priceService: IPriceService,
 
-    for (const user of users) {
-      await this.processUserSkin(user);
-      await this.delay(DELAY_BETWEEN_REQUESTS_MS);
+        private readonly notificationService: INotificationService
+
+    ) { }
+
+    public start(): void {
+
+        this.task =
+            cron.schedule(
+                CRON_SCHEDULE,
+                () => {
+                    this.execute();
+                }
+            );
+
+        console.log(
+            "[CronjobSteam] Iniciado - executando a cada 2 horas"
+        );
     }
 
-    console.log(`[CronjobSteam] ${new Date().toISOString()} - Verificação finalizada`);
-  }
+    public stop(): void {
 
-  private async processUserSkin(user: {
-    skinName: string;
-    idTelegram: string;
-    decreaseThreshold: string;
-    increaseThreshold: string;
-  }): Promise<void> {
-    const priceData = await this.fetchWithRetry(user.skinName);
-    if (!priceData) return;
+        if (this.task) {
 
-    const currentPrice = this.priceService.parsePrice(priceData.lowest_price);
+            this.task.stop();
 
-    const priceHistory = await this.priceHistoryRepository.getPriceHistory(
-      user.idTelegram,
-      user.skinName
-    );
-    const lastPriceString = priceHistory[0]?.price;
-
-    await this.priceHistoryRepository.createPriceHistory({
-      skinName: user.skinName,
-      price: currentPrice.toString(),
-      priceFormatted: priceData.lowest_price,
-      idTelegram: user.idTelegram,
-    });
-
-    if (!lastPriceString) return;
-
-    const lastPrice = parseFloat(lastPriceString);
-
-    const variation = this.priceService.calculateVariation(currentPrice, lastPrice);
-
-    console.log(`[CronjobSteam] ${user.skinName}: ${lastPrice} -> ${currentPrice} (${variation.toFixed(2)}%)`);
-
-    const decreaseThreshold = user.decreaseThreshold
-      ? parseFloat(user.decreaseThreshold)
-      : DEFAULT_DECREASE_THRESHOLD;
-    const increaseThreshold = user.increaseThreshold
-      ? parseFloat(user.increaseThreshold)
-      : 0;
-
-    const shouldNotify = this.priceService.shouldNotify(
-      variation,
-      decreaseThreshold,
-      increaseThreshold
-    );
-
-    if (shouldNotify) {
-      await this.notificationService.sendPriceAlert({
-        idTelegram: user.idTelegram,
-        skinName: user.skinName,
-        lastPrice,
-        currentPrice,
-        variation,
-      });
+            console.log(
+                "[CronjobSteam] Parado"
+            );
+        }
     }
-  }
 
-  private async fetchWithRetry(skin: string, attempt = 1): Promise<{ lowest_price: string } | null> {
-    try {
-      const result = await this.steamCommunityProvider.fetchSteam(skin, Currency.BRL);
-      console.log(`[CronjobSteam] Preço obtido para: ${skin}`);
-      return result.data;
-    } catch (error: unknown) {
-      if (error instanceof ProviderError) {
-        const isRateLimited = error.statusCode === HTTP_TOO_MANY_REQUESTS;
-        const canRetry = attempt < MAX_RETRY_ATTEMPTS;
+    private async execute(): Promise<void> {
 
-        if (isRateLimited && canRetry) {
-          const waitTime = attempt * RETRY_DELAY_MULTIPLIER_MS;
-          await this.delay(waitTime);
-          return this.fetchWithRetry(skin, attempt + 1);
+        console.log(
+            `[CronjobSteam] ${new Date().toISOString()} - Iniciando verificação de preços...`
+        );
+
+        const alerts =
+            await this.alertRepository.getAllAlerts();
+
+        for (const alert of alerts) {
+
+            await this.processAlert(alert);
+
+            await this.delay(
+                DELAY_BETWEEN_REQUESTS_MS
+            );
         }
 
-        console.error(`[CronjobSteam] Falha ao buscar ${skin}:`, error.message);
-      }
-
-      return null;
+        console.log(
+            `[CronjobSteam] ${new Date().toISOString()} - Verificação finalizada`
+        );
     }
-  }
 
-  private delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
+    private async processAlert(
+        alert: {
+            idTelegram: string;
+            skinName: string;
+            decreaseThreshold: string;
+            increaseThreshold: string;
+            imageUrl?: string | null;
+            steamMarketUrl?: string | null;
+        }
+    ): Promise<void> {
+
+        const priceData =
+            await this.fetchWithRetry(
+                alert.skinName
+            );
+
+        if (!priceData) {
+            return;
+        }
+
+        const currentPrice =
+            this.priceService.parsePrice(
+                priceData.lowest_price
+            );
+
+        const priceHistory =
+            await this.priceHistoryRepository.getPriceHistory(
+                alert.idTelegram,
+                alert.skinName
+            );
+
+        const lastPriceString =
+            priceHistory[0]?.price;
+
+        await this.priceHistoryRepository.createPriceHistory({
+
+            skinName:
+                alert.skinName,
+
+            price:
+                currentPrice.toString(),
+
+            priceFormatted:
+                priceData.lowest_price,
+
+            idTelegram:
+                alert.idTelegram
+        });
+
+        if (!lastPriceString) {
+            return;
+        }
+
+        const lastPrice =
+            parseFloat(lastPriceString);
+
+        const variation =
+            this.priceService.calculateVariation(
+                currentPrice,
+                lastPrice
+            );
+
+        console.log(
+            `[CronjobSteam] ${alert.skinName}: ${lastPrice} -> ${currentPrice} (${variation.toFixed(2)}%)`
+        );
+
+        const decreaseThreshold =
+            alert.decreaseThreshold
+                ? parseFloat(
+                    alert.decreaseThreshold
+                )
+                : DEFAULT_DECREASE_THRESHOLD;
+
+        const increaseThreshold =
+            alert.increaseThreshold
+                ? parseFloat(
+                    alert.increaseThreshold
+                )
+                : 0;
+
+        const shouldNotify =
+            this.priceService.shouldNotify(
+                variation,
+                decreaseThreshold,
+                increaseThreshold
+            );
+
+        if (!shouldNotify) {
+            return;
+        }
+
+        await this.notificationService.sendPriceAlert({
+
+            idTelegram:
+                alert.idTelegram,
+
+            skinName:
+                alert.skinName,
+
+            lastPrice,
+
+            currentPrice,
+
+            variation,
+
+            imageUrl:
+                alert.imageUrl || undefined,
+
+            steamMarketUrl:
+                alert.steamMarketUrl || undefined
+        });
+    }
+
+    private async fetchWithRetry(
+        skin: string,
+        attempt = 1
+    ): Promise<
+        { lowest_price: string }
+        | null
+    > {
+
+        try {
+
+            const result =
+                await this.steamCommunityProvider.fetchSteam(
+                    skin,
+                    Currency.BRL
+                );
+
+            console.log(
+                `[CronjobSteam] Preço obtido para: ${skin}`
+            );
+
+            return result.data;
+
+        } catch (error: unknown) {
+
+            if (error instanceof ProviderError) {
+
+                const isRateLimited =
+                    error.statusCode ===
+                    HTTP_TOO_MANY_REQUESTS;
+
+                const canRetry =
+                    attempt <
+                    MAX_RETRY_ATTEMPTS;
+
+                if (
+                    isRateLimited &&
+                    canRetry
+                ) {
+
+                    const waitTime =
+                        attempt *
+                        RETRY_DELAY_MULTIPLIER_MS;
+
+                    await this.delay(
+                        waitTime
+                    );
+
+                    return this.fetchWithRetry(
+                        skin,
+                        attempt + 1
+                    );
+                }
+
+                console.error(
+                    `[CronjobSteam] Falha ao buscar ${skin}:`,
+                    error.message
+                );
+            }
+
+            return null;
+        }
+    }
+
+    private delay(
+        ms: number
+    ): Promise<void> {
+
+        return new Promise(
+            resolve =>
+                setTimeout(
+                    resolve,
+                    ms
+                )
+        );
+    }
 }

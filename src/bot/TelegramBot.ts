@@ -1,15 +1,26 @@
 import { Bot } from "grammy";
+
 import { Command } from "../interfaces";
 
 export class TelegramBot {
-    constructor(private readonly bot: Bot, private readonly command: Command[]) { }
+  constructor(
+    private readonly bot: Bot,
+    private readonly commands: Command[]
+  ) {}
 
-    private registerAll() {
-        this.command.forEach((commands) => commands.execute());
+  public async start(): Promise<void> {
+
+    for (const command of this.commands) {
+      await command.execute();
     }
 
-    public async start() {
-        this.registerAll();
-        this.bot.start();
-    }
+    this.bot.catch((err) => {
+      console.error(
+        "[BOT ERROR]",
+        err.error
+      );
+    });
+
+    await this.bot.start();
+  }
 }

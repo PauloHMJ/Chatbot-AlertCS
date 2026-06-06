@@ -1,65 +1,120 @@
-import { Bot } from 'grammy';
+import { Bot } from "grammy";
 
-import { env } from './config';
-import { Server } from './http';
-import {
-  TelegramBot,
-  StartBot,
-  SkinNameHandler,
-  MessageHandlerRegistry,
-  HelpBot,
-  DecreaseThresholdHandler,
-  IncreaseThresholdHandler,
-  SkipCommand
-} from './bot';
-import { Container } from './container';
+import { Container } from "./container/Container";
+
+import { TelegramBot } from "./bot/TelegramBot";
+
+import { StartBot } from "./bot/commands/StartCommand";
+import { HelpBot } from "./bot/commands/HelpCommand";
+import { SkipCommand } from "./bot/commands/SkipCommand";
+
+import { MessageHandlerRegistry } from "./bot/registries/MessageHandlerRegistry";
+
+import { SkinNameHandler } from "./bot/handlers/SkinNameHandler";
+import { DecreaseThresholdHandler } from "./bot/handlers/DecreaseThresholdHandler";
+import { IncreaseThresholdHandler } from "./bot/handlers/IncreaseThresholdHandler";
 
 export class Application {
-  private server: Server;
-  private bot: Bot;
-  private container: Container;
 
-  constructor() {
-    this.server = new Server();
-    this.bot = new Bot(env.TOKEN_BOT);
-    this.container = new Container(this.bot);
-  }
+    private readonly bot: Bot;
+    private readonly container: Container;
 
-  private async startBot(): Promise<void> {
-    const userRepository = this.container.getUserRepository();
+    constructor() {
 
-    const skinNameHandler = new SkinNameHandler(1, userRepository);
-    const decreaseThresholdHandler = new DecreaseThresholdHandler(2, userRepository);
-    const increaseThresholdHandler = new IncreaseThresholdHandler(3, userRepository);
+        this.bot =
+            new Bot(
+                process.env.TOKEN_BOT || ""
+            );
 
-    const messageHandlerRegistry = new MessageHandlerRegistry(
-      this.bot,
-      [skinNameHandler, decreaseThresholdHandler, increaseThresholdHandler],
-      userRepository
-    );
-
-    const startCommand = new StartBot(this.bot);
-    const helpCommand = new HelpBot(this.bot);
-    const skipCommand = new SkipCommand(this.bot, userRepository);
-
-    const telegramBot = new TelegramBot(this.bot, [startCommand, helpCommand, skipCommand]);
-
-    await telegramBot.start();
-    await messageHandlerRegistry.registerAll();
-
-    const cronjob = this.container.createCronjobSteam();
-    cronjob.start();
-
-    this.server.logger.info('Telegram bot started in polling mode');
-  }
-
-  public async start(): Promise<void> {
-    try {
-      await this.server.start();
-      await this.startBot();
-    } catch (err) {
-      console.error(err);
-      process.exit(1);
+        this.container =
+            new Container(
+                this.bot
+            );
     }
-  }
+
+    public async start(): Promise<void> {
+
+        await this.startBot();
+    }
+
+    private async startBot(): Promise<void> {
+
+        const userRepository =
+            this.container.getUserRepository();
+
+        const alertRepository =
+            this.container.getAlertRepository();
+
+        const skinNameHandler =
+            new SkinNameHandler(
+                1,
+                userRepository,
+                alertRepository
+            );
+
+        const decreaseThresholdHandler =
+            new DecreaseThresholdHandler(
+                2,
+                userRepository,
+                alertRepository
+            );
+
+        const increaseThresholdHandler =
+            new IncreaseThresholdHandler(
+                3,
+                userRepository,
+                alertRepository
+            );
+
+        const messageHandlerRegistry =
+            new MessageHandlerRegistry(
+                this.bot,
+                [
+                    skinNameHandler,
+                    decreaseThresholdHandler,
+                    increaseThresholdHandler
+                ],
+                userRepository
+            );
+
+        await messageHandlerRegistry.registerAll();
+
+        const startCommand =
+            new StartBot(
+                this.bot
+            );
+
+        const helpCommand =
+            new HelpBot(
+                this.bot
+            );
+
+        const skipCommand =
+            new SkipCommand(
+              this.bot,
+              userRepository,
+              alertRepository
+            );
+
+        const telegramBot =
+            new TelegramBot(
+                this.bot,
+                [
+                    startCommand,
+                    helpCommand,
+                    skipCommand
+                ]
+            );
+
+        await telegramBot.start();
+
+        const cronjob =
+            this.container.createCronjobSteam();
+
+        cronjob.start();
+
+        console.log(
+            "[Application] Telegram bot started"
+        );
+    }
 }
