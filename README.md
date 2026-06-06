@@ -1,213 +1,248 @@
-# AlertCS Backend
+# 🎮 AlertCS
 
-Já perdeu uma promoção daquela skin que você tanto queria? O AlertCS resolve isso. Ele monitora os preços das skins de CS2 na Steam e te avisa no Telegram quando o preço cair (ou subir) de acordo com o que você configurar.
+Sistema de monitoramento de preços de skins do Counter-Strike 2 (CS2) com notificações automáticas via Telegram.
 
-## O que esse projeto faz?
+<p align="center">
+<img src="https://img.shields.io/badge/Node.js-22.x-339933?style=for-the-badge&logo=node.js"/>
+<img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript"/>
+<img src="https://img.shields.io/badge/Fastify-000000?style=for-the-badge&logo=fastify"/>
+<img src="https://img.shields.io/badge/Telegram_Bot-26A5E4?style=for-the-badge&logo=telegram"/>
+<img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql"/>
+<img src="https://img.shields.io/badge/Drizzle_ORM-C5F74F?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker"/>
+<img src="https://img.shields.io/badge/Status-Em_Desenvolvimento-orange?style=for-the-badge"/>
+</p>
 
-Basicamente, você configura um alerta pelo Telegram informando:
-1. Qual skin quer monitorar
-2. Qual a porcentagem de queda que te interessa
-3. Qual a porcentagem de aumento (opcional)
+---
 
-A cada 2 horas, o sistema verifica o preço na Steam e, se houver variação significativa, você recebe uma notificação.
+## 📖 Sobre o Projeto
 
-## Tecnologias
+O AlertCS é um sistema desenvolvido para monitorar preços de skins do Counter-Strike 2 no Mercado da Steam.
 
-| O quê | Por quê |
-|-------|---------|
-| **Node.js + TypeScript** | Tipagem forte evita muitos bugs |
-| **Fastify** | Servidor HTTP rápido e leve |
-| **Grammy** | Lib para bots do Telegram |
-| **PostgreSQL + Drizzle** | Banco relacional com ORM moderno |
-| **Vitest** | Testes rápidos com ótima DX |
+O usuário configura alertas personalizados através de um bot no Telegram e recebe notificações automáticas sempre que uma skin atingir a variação de preço desejada.
 
-## Começando
+O projeto foi desenvolvido com foco em arquitetura backend, integração com APIs externas, banco de dados relacional e automação de processos.
 
-### Pré-requisitos
+---
 
-- Node.js 22+
-- Yarn
-- PostgreSQL 16+
-- Docker (opcional, mas recomendado)
-- Token do bot do Telegram (pega no [@BotFather](https://t.me/BotFather))
+## 🚀 Funcionalidades
 
-### Instalação
+✔ Cadastro de alertas via Telegram
 
-```bash
-# Clone o repo
-git clone https://github.com/RafaelMeir4/Backend-Chatbot-CSALERT.git
-cd Backend-Chatbot-CSALERT
+✔ Monitoramento automático de skins CS2
 
-# Instale as dependências
-yarn install
+✔ Definição de percentual de queda
 
-# Configure o ambiente
-cp .env.example .env
+✔ Definição de percentual de aumento
+
+✔ Múltiplas skins por usuário
+
+✔ Histórico de preços
+
+✔ Notificações automáticas
+
+✔ Imagem da skin nas notificações
+
+✔ Botão direto para o Mercado Steam
+
+✔ Consulta automática a cada 2 horas
+
+✔ Banco de dados PostgreSQL
+
+---
+
+## 🛠 Tecnologias Utilizadas
+
+* Node.js
+* TypeScript
+* Fastify
+* Grammy
+* PostgreSQL
+* Drizzle ORM
+* Docker
+* Redis
+* Vitest
+* Git
+* GitHub
+
+---
+
+## 📂 Estrutura do Projeto
+
+```text
+Backend-Chatbot-CSALERT
+│
+├── src/
+│   ├── bot/
+│   │   ├── commands/
+│   │   ├── handlers/
+│   │   └── registries/
+│   │
+│   ├── container/
+│   │
+│   ├── infrastructure/
+│   │   ├── database/
+│   │   └── jobs/
+│   │
+│   ├── interfaces/
+│   │
+│   ├── providers/
+│   │
+│   ├── repositories/
+│   │
+│   ├── services/
+│   │
+│   ├── shared/
+│   │
+│   ├── Application.ts
+│   └── app.ts
+│
+├── docker-compose.yml
+├── Dockerfile
+├── package.json
+└── README.md
 ```
 
-### Configuração do .env
+---
+
+## ⚙ Banco de Dados
+
+### Users
+
+Responsável pelo gerenciamento dos usuários do Telegram.
+
+### Alerts
+
+Responsável pelos alertas cadastrados pelos usuários.
+
+Cada alerta possui:
+
+* Nome da skin
+* URL da imagem
+* URL do Mercado Steam
+* Percentual de queda
+* Percentual de aumento
+
+### Price History
+
+Responsável pelo armazenamento do histórico de preços utilizado para cálculo das variações.
+
+---
+
+## ▶ Como Executar o Projeto
+
+### 1. Clonar o repositório
+
+```bash
+git clone https://github.com/PauloHMJ/AlertCS.git
+```
+
+### 2. Configurar o arquivo .env
 
 ```env
-# Telegram
-TOKEN_BOT=seu_token_aqui
+TOKEN_BOT=SEU_TOKEN
 
-# Banco de dados
-DB_HOST=localhost
+DB_HOST=postgres
 DB_PORT=5432
 DB_NAME=alertcs
-DB_USER=alertcs
-DB_PASSWORD=alertcs123
-
-# Servidor
-PORT=3000
-NODE_ENV=development
+DB_USER=postgres
+DB_PASSWORD=postgres
 ```
 
-## Rodando o projeto
-
-### Com Docker (recomendado)
-
-O jeito mais fácil. Sobe tudo de uma vez: banco, servidor, tudo.
+### 3. Executar com Docker
 
 ```bash
-yarn docker:up      # Sobe os containers
-yarn docker:logs    # Acompanha os logs
-yarn docker:down    # Para tudo
+docker compose up --build
 ```
 
-### Sem Docker
+---
 
-Se preferir rodar localmente:
+## 🤖 Como Utilizar
 
-```bash
-# 1. Crie o banco no PostgreSQL
-psql -U postgres -c "CREATE DATABASE alertcs;"
+### Iniciar Bot
 
-# 2. Rode as migrations
-yarn db:push
-
-# 3. Inicie em desenvolvimento
-yarn dev
+```text
+/start
 ```
 
-## Usando o Bot
+### Fluxo
 
-Depois que o servidor estiver rodando, é só conversar com o bot no Telegram:
+1. Informe o nome da skin
+2. Defina a porcentagem de queda
+3. Defina a porcentagem de aumento ou utilize:
 
-1. `/start` - Inicia o cadastro de um novo alerta
-2. Informe o nome da skin (ex: `AK-47 | Redline (Field-Tested)`)
-3. Informe a porcentagem de queda para notificar (ex: `10`)
-4. Informe a porcentagem de aumento ou `/skip` para ignorar
-
-Pronto! O bot vai te avisar quando houver variação.
-
-### Outros comandos
-
-- `/help` - Mostra os comandos disponíveis
-
-## Testes
-
-O projeto tem cobertura de testes bem completa:
-
-```bash
-yarn test:unit        # 141 testes unitários (100% coverage)
-yarn test:integration # 93 testes de integração
-yarn test:coverage    # Relatório completo de cobertura
+```text
+/skip
 ```
 
-## Scripts disponíveis
+4. Aguarde as notificações automáticas
 
-| Comando | O que faz |
-|---------|-----------|
-| `yarn dev` | Roda em desenvolvimento com hot-reload |
-| `yarn build` | Compila pra produção |
-| `yarn start` | Roda a versão compilada |
-| `yarn test:unit` | Testes unitários |
-| `yarn test:integration` | Testes de integração |
-| `yarn lint` | Verifica o código |
-| `yarn lint:fix` | Corrige problemas automaticamente |
-| `yarn db:push` | Aplica o schema no banco |
-| `yarn db:studio` | Abre interface visual do banco |
+---
 
-## Estrutura do projeto
+## 📩 Exemplo de Notificação
 
-```
-src/
-├── app.ts                    # Ponto de entrada
-├── Application.ts            # Composição da aplicação
-├── container/                # Injeção de dependências
-│
-├── bot/                      # Tudo relacionado ao Telegram
-│   ├── TelegramBot.ts
-│   ├── commands/             # /start, /help, /skip
-│   ├── handlers/             # Processa as mensagens
-│   └── registries/           # Registra os handlers
-│
-├── services/                 # Regras de negócio
-│   ├── UserService.ts
-│   ├── PriceService.ts
-│   └── NotificationService.ts
-│
-├── repositories/             # Acesso ao banco
-│   ├── UserRepository.ts
-│   └── PriceHistoryRepository.ts
-│
-├── providers/                # Integrações externas
-│   └── SteamCommunityProvider.ts
-│
-├── infrastructure/           # Banco e jobs
-│   ├── database/
-│   │   ├── models/           # Schema do banco
-│   │   └── Database.ts
-│   └── jobs/
-│       └── CronjobSteam.ts   # Verifica preços a cada 2h
-│
-├── http/                     # Servidor HTTP
-│   └── Server.ts
-│
-├── shared/                   # Código compartilhado
-│   ├── constants/
-│   ├── errors/
-│   └── validators/
-│
-└── tests/                    # Testes
-    ├── unit/
-    └── integration/
+```text
+🎮 Alerta de Preço
+
+🎯 AK-47 | Redline (Field-Tested)
+
+💰 Preço anterior: R$ 95,00
+💰 Preço atual: R$ 82,00
+
+📊 Variação: 📉 caiu 13,68%
 ```
 
-## API
+Com:
 
-O servidor expõe apenas um endpoint de health check:
+✔ Imagem da skin
 
-```
-GET /health
-```
+✔ Botão para abrir o Mercado Steam
 
-```json
-{
-  "status": "ok",
-  "timestamp": "2024-01-01T00:00:00.000Z"
-}
-```
+---
 
-## Arquitetura
+## 🎯 Objetivos de Aprendizagem
 
-O projeto segue alguns princípios que facilitam a manutenção:
+* Desenvolvimento Backend com Node.js
+* Arquitetura de Software
+* Integração com APIs
+* Banco de Dados PostgreSQL
+* Docker
+* Bots para Telegram
+* Design Patterns
+* SOLID
+* Testes Automatizados
 
-- **Injeção de dependência**: Facilita testes e troca de implementações
-- **Repository pattern**: Isola o acesso ao banco
-- **Service layer**: Centraliza regras de negócio
-- **Handlers separados**: Cada etapa do fluxo tem seu handler
+---
 
-## Roadmap
+## 🚧 Roadmap
 
-- [ ] Plano gratuito: até 5 skins
-- [ ] Plano premium (R$5-10/mês): skins ilimitadas
+* [x] Cadastro de múltiplas skins
+* [x] Histórico de preços
+* [x] Notificações com imagem
+* [x] Link direto para Steam
+* [ ] Estatísticas avançadas
+* [ ] Integração Discord
 
-## Autor
+---
 
-Desenvolvido por **Meira Dev**
+## 👨‍💻 Equipe
 
-## Licença
+**Projeto AlertCS**
 
-Todos os direitos reservados.
+Desenvolvido como projeto acadêmico utilizando metodologias ágeis (Scrum + Jira).
+
+**Paulo Henrique Manoel Junior**
+
+GitHub:
+https://github.com/PauloHMJ
+
+**Rafael Meira**
+
+GitHub:
+https://github.com/RafaelMeir4
+
+---
+
+## 📄 Licença
+
+Projeto desenvolvido para fins acadêmicos e educacionais.
